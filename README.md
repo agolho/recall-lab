@@ -1,6 +1,6 @@
 # Recall Lab
 
-![Unity 6.3](https://img.shields.io/badge/Unity-6.3-black?logo=unity) ![C#](https://img.shields.io/badge/C%23-engine%20without%20UnityEngine-512BD4) ![Tests](https://img.shields.io/badge/tests-11%20passing-2ea44f) ![WebGL](https://img.shields.io/badge/plays%20in-the%20browser-orange)
+![Unity 6.3](https://img.shields.io/badge/Unity-6.3-black?logo=unity) ![C#](https://img.shields.io/badge/C%23-engine%20without%20UnityEngine-512BD4) [![CI](https://github.com/agolho/recall-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/agolho/recall-lab/actions/workflows/ci.yml) ![Tests](https://img.shields.io/badge/tests-11%20passing-2ea44f) ![WebGL](https://img.shields.io/badge/plays%20in-the%20browser-orange)
 
 ![Play a round, replay it from the record, verify it, then tamper with it and watch the chain break](docs/recall-lab.gif)
 
@@ -47,6 +47,8 @@ flowchart LR
 ```
 dotnet run -c Release --project Tools/EngineCheck -- rtp 100000000 det 100000
 ```
+
+[CI](.github/workflows/ci.yml) runs this on every push, so the numbers below are re-checked each time the engine changes.
 
 - **Determinism:** 100,000 rounds, each played twice, with 0 mismatches. The ledger verifies, and the 100k-round ledger head matches a pinned golden hash.
 - **Tamper detection:** changing one stored round is caught at that round.

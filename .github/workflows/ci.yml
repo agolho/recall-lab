@@ -16,9 +16,9 @@ jobs:
         with:
           dotnet-version: "9.0.x"
       # Unit checks, 100,000 rounds played twice with the ledger verified against the pinned golden head,
-      # then a 10M-round RTP simulation. Exits non-zero on any mismatch.
+      # then the 100M-round RTP simulation quoted in the README. Exits non-zero on any mismatch.
       - name: Engine checks, determinism and RTP
-        run: dotnet run -c Release --project Tools/EngineCheck -- rtp 10000000 det 100000
+        run: dotnet run -c Release --project Tools/EngineCheck -- rtp 100000000 det 100000
 
   license:
     name: Unity license present?
