@@ -1,22 +1,29 @@
 # Recall Lab
 
+![Unity 6.3](https://img.shields.io/badge/Unity-6.3-black?logo=unity) ![C#](https://img.shields.io/badge/C%23-engine%20without%20UnityEngine-512BD4) ![Tests](https://img.shields.io/badge/tests-11%20passing-2ea44f) ![WebGL](https://img.shields.io/badge/plays%20in-the%20browser-orange)
+
+![Play a round, replay it from the record, verify it, then tamper with it and watch the chain break](docs/recall-lab.gif)
+
+**[▶ Play it in your browser](https://agolho.github.io/#recall-lab)** (about 15 MB). Spin a few times, press **Recall**, step through a round, press **Verify**, then try **Tamper**.
+
 An original 5×3 video slot built to show one thing well: **game recall**. Every round is recorded as data, so any past round can be replayed exactly as the player saw it, inspected step by step, and verified against a tamper-evident ledger.
 
 Regulated real-money games need a recall (audit) mode. A test lab or regulator picks a past round and the game must show what happened, symbol by symbol and win by win, with the same visuals the player saw. This project is a small, public, from-scratch version of that pattern.
 
-![Recall mode replaying a free-spins round](docs/recall.gif)
-
-| Live play | Recall mode |
-|---|---|
-| ![Live play](docs/live.jpg) | ![Recall mode](docs/recall.jpg) |
+| Live play | Recall, mid-replay | Tampered record caught |
+|---|---|---|
+| ![Live play: a Hold & Spin win of 660](docs/live.jpg) | ![Recall replaying the round event by event](docs/replay.jpg) | ![Verify fails after the stored win is edited](docs/tamper.jpg) |
 
 ## How it works
 
-```
-seed ──► SlotEngine.Play ──► Round = [Ev, Ev, Ev, …] ──► Ledger (SHA-256 chain)
-                                   │
-                                   ▼
-                    RoundPlayer ──► ReelsView / HUD   (live and recall share this path)
+```mermaid
+flowchart LR
+    S[seed + bet + balance] --> E[SlotEngine.Play<br/>pure C#, seeded RNG]
+    E --> R[Round record<br/>list of events]
+    R --> L[Ledger<br/>SHA-256 hash chain]
+    R --> P[RoundPlayer]
+    P --> V[Reels and HUD<br/>live and recall share this path]
+    L --> X[Verify<br/>re-run engine, compare events, check links]
 ```
 
 - **The engine is pure C#.** It has no Unity references, and its assembly is marked `noEngineReferences`. A round is a pure function of `(seed, bet, balance)`. The random number generator is xoshiro128\*\*, seeded through SplitMix64, with rejection sampling so it has no modulo bias. All of the maths is integer.
@@ -42,19 +49,28 @@ dotnet run -c Release --project Tools/EngineCheck -- rtp 100000000 det 100000
 - **Determinism:** 100,000 rounds, each played twice, with 0 mismatches. The ledger verifies, and the 100k-round ledger head matches a pinned golden hash.
 - **Tamper detection:** changing one stored round is caught at that round.
 - **RTP:** 96.17% over 100M rounds. Base game 58.25%, free spins 25.19%, hold & spin 12.73%.
-- The same checks run as Unity EditMode tests in `Assets/RecallLab/Tests`.
+- **In Unity:** 7 EditMode tests cover the engine, ledger and tamper detection. 4 PlayMode tests drive the real game: spin, open recall, go back and spin again, including leaving mid-replay, leaving after a tamper, and opening recall repeatedly.
+
+Run them from the Test Runner window, or headless:
+
+```
+Unity -batchmode -projectPath . -runTests -testPlatform EditMode -testResults editmode.xml
+Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults playmode.xml
+```
 
 ## Layout
 
 ```
 Assets/RecallLab/Engine/        pure C# engine, events, ledger (no UnityEngine)
 Assets/RecallLab/Presentation/  uGUI built in code: reels, HUD, recall panel, round player
-Assets/RecallLab/Tests/         NUnit EditMode tests
+Assets/RecallLab/Tests/         NUnit EditMode (engine) and PlayMode (game) tests
 Assets/RecallLab/Editor/        scene setup and build scripts
 Tools/EngineCheck/              determinism + RTP simulation outside Unity
+Tools/art/key_atlas.py          keys and slices the generated symbol atlas
+Assets/WebGLTemplates/          responsive page for the browser build
 ```
 
-Built with Unity 6.3. Open the project and press Play on `Assets/RecallLab/Scenes/Main.unity`, or build with `Build.Windows` / `Build.WebGL`.
+Built with Unity 6.3. Open the project and press Play on `Assets/RecallLab/Scenes/Main.unity`, or build with `Build.Windows` / `Build.WebGL`. Run a build with `-autodemowide <folder>` to record the loop at the top of this page.
 
 ## Credits
 
