@@ -6,6 +6,8 @@
 
 **[▶ Play it in your browser](https://agolho.github.io/#recall-lab)** (about 15 MB). Spin a few times, press **Recall**, step through a round, press **Verify**, then try **Tamper**.
 
+**[📝 Read the write-up](https://dev.to/agolho/game-recall-is-a-data-problem-not-a-video-problem-2oke)**: *Game recall is a data problem, not a video problem*, on why it is built this way and how it is proven.
+
 An original 5×3 video slot built to show one thing well: **game recall**. Every round is recorded as data, so any past round can be replayed exactly as the player saw it, inspected step by step, and verified against a tamper-evident ledger.
 
 Regulated real-money games need a recall (audit) mode. A test lab or regulator picks a past round and the game must show what happened, symbol by symbol and win by win, with the same visuals the player saw. This project is a small, public, from-scratch version of that pattern.
