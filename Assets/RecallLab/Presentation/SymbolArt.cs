@@ -16,12 +16,12 @@ namespace RecallLab.Presentation
         public static Color Tint(Sym s) => s switch
         {
             Sym.Wild => new Color(1f, 0.83f, 0.3f),
-            Sym.Scatter => new Color(0.78f, 0.45f, 1f),
+            Sym.Scatter => new Color(0.55f, 0.55f, 1f),
             Sym.Coin => new Color(1f, 0.74f, 0.18f),
-            Sym.Microscope => new Color(0.55f, 0.75f, 1f),
+            Sym.Microscope => new Color(0.85f, 0.7f, 0.35f),
             Sym.Flask => new Color(0.45f, 1f, 0.5f),
-            Sym.Potion => new Color(0.35f, 0.95f, 0.75f),
-            Sym.Tome => new Color(1f, 0.55f, 0.25f),
+            Sym.Potion => new Color(0.7f, 0.35f, 1f),
+            Sym.Tome => new Color(0.8f, 0.55f, 0.3f),
             Sym.Ruby => new Color(0.95f, 0.2f, 0.32f),
             Sym.Emerald => new Color(0.2f, 0.85f, 0.4f),
             Sym.Sapphire => new Color(0.25f, 0.5f, 1f),

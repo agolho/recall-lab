@@ -132,7 +132,7 @@ namespace RecallLab.Presentation
         {
             sl.Symbol.sprite = SymbolArt.Get(s);
             var tint = SymbolArt.Tint(s);
-            sl.Plate.color = new Color(tint.r, tint.g, tint.b, 0.16f);
+            sl.Plate.color = new Color(tint.r, tint.g, tint.b, 0.10f);
             sl.Label.text = s switch
             {
                 Sym.Wild => "WILD",

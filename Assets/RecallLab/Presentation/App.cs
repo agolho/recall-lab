@@ -306,6 +306,7 @@ namespace RecallLab.Presentation
 
         void Update()
         {
+            if (_bgArt && (Screen.height > Screen.width) != _bgPortrait) ApplyBackground();
             bool show = Time.time < _bannerUntil;
             float a = Mathf.MoveTowards(_banner.color.a, show ? 0.92f : 0f, Time.deltaTime * 5f);
             _banner.color = new Color(_banner.color.r, _banner.color.g, _banner.color.b, a);
@@ -381,11 +382,33 @@ namespace RecallLab.Presentation
         void BuildBackground()
         {
             var bg = Ui.Image("Background", _canvas, new Color(0.07f, 0.04f, 0.12f)); bg.rectTransform.Fill();
-            var glow = Ui.Image("Glow", _canvas, new Color(0.45f, 0.2f, 0.7f, 0.12f), Ui.Rounded);
-            glow.rectTransform.Box(new Vector2(0, 40), new Vector2(1500, 900));
+            // Alchemist-lab art (already blurred, darkened and vignetted), cover-fitted. Landscape and portrait
+            // versions; Update swaps them if the window's shape flips.
+            _bgArt = Ui.Image("Art", bg.transform, Color.white);
+            _bgFit = _bgArt.gameObject.AddComponent<AspectRatioFitter>();
+            _bgFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            ApplyBackground();
+            if (!_bgArt.sprite)
+            {
+                var glow = Ui.Image("Glow", _canvas, new Color(0.45f, 0.2f, 0.7f, 0.12f), Ui.Rounded);
+                glow.rectTransform.Box(new Vector2(0, 40), new Vector2(1500, 900));
+            }
             _title = Ui.Text("Title", _canvas, "RECALL LAB", 54, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             _title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -110), new Vector2(0, -20));
             _title.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.8f);
+        }
+
+        Image _bgArt;
+        AspectRatioFitter _bgFit;
+        bool _bgPortrait;
+
+        void ApplyBackground()
+        {
+            _bgPortrait = Screen.height > Screen.width;
+            var sp = Resources.Load<Sprite>(_bgPortrait ? "Backgrounds/Lab9x16" : "Backgrounds/Lab16x9");
+            _bgArt.sprite = sp;
+            _bgArt.enabled = sp;
+            if (sp) _bgFit.aspectRatio = sp.rect.width / sp.rect.height;
         }
 
         void BuildHud()
