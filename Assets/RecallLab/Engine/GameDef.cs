@@ -6,7 +6,7 @@ namespace RecallLab.Engine
     public enum Sym : byte
     {
         Wild, Scatter, Coin,
-        Crown, Phoenix, Potion, Tome,          // high
+        Microscope, Flask, Potion, Tome,          // high
         Ruby, Emerald, Sapphire, Amber,        // low
     }
 
@@ -37,8 +37,8 @@ namespace RecallLab.Engine
         public static readonly Dictionary<Sym, int[]> Pays = new()
         {
             { Sym.Wild,     new[] { 0, 0, 0,  50, 240, 1200 } },
-            { Sym.Crown,    new[] { 0, 0, 0,  40, 200, 800 } },
-            { Sym.Phoenix,  new[] { 0, 0, 0,  30, 150, 500 } },
+            { Sym.Microscope,    new[] { 0, 0, 0,  40, 200, 800 } },
+            { Sym.Flask,  new[] { 0, 0, 0,  30, 150, 500 } },
             { Sym.Potion,   new[] { 0, 0, 0,  20, 100, 300 } },
             { Sym.Tome,     new[] { 0, 0, 0,  16,  80, 240 } },
             { Sym.Ruby,     new[] { 0, 0, 0,  10,  40, 160 } },
@@ -57,7 +57,7 @@ namespace RecallLab.Engine
             new[] {1,1,2,1,1}, new[] {0,2,0,2,0}, new[] {2,0,2,0,2}, new[] {0,2,2,2,0},
         };
 
-        // Symbol counts per reel (Wild, Scatter, Coin, Crown, Phoenix, Potion, Tome, Ruby, Emerald, Sapphire, Amber).
+        // Symbol counts per reel (Wild, Scatter, Coin, Microscope, Flask, Potion, Tome, Ruby, Emerald, Sapphire, Amber).
         static readonly int[][] BaseCounts =
         {
             new[] {0, 2, 6, 3, 4, 4, 5, 7, 7, 8, 8},

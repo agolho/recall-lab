@@ -17,3 +17,4 @@ Tools/**/obj/
 *.pdb.meta
 *.mdb.meta
 crashlytics-buildid.txt
+/kenney/

@@ -1,0 +1,7 @@
+{
+    "name": "RecallLab.Presentation",
+    "rootNamespace": "RecallLab.Presentation",
+    "references": ["RecallLab.Engine", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "autoReferenced": true
+}

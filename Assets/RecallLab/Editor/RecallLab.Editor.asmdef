@@ -1,0 +1,6 @@
+{
+    "name": "RecallLab.Editor",
+    "references": ["RecallLab.Engine", "RecallLab.Presentation"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
