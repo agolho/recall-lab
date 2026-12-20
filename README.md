@@ -14,6 +14,8 @@ Regulated real-money games need a recall (audit) mode. A test lab or regulator p
 |---|---|---|
 | ![Live play: a Hold & Spin win of 660](docs/live.jpg) | ![Recall replaying the round event by event](docs/replay.jpg) | ![Verify fails after the stored win is edited](docs/tamper.jpg) |
 
+**How it was made:** I designed Recall Lab and built it with Claude Code as a pair programmer. The architecture, the determinism and ledger design, and every review decision are mine.
+
 ## How it works
 
 ```mermaid
