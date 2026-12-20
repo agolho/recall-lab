@@ -120,6 +120,14 @@ namespace RecallLab.Presentation
 
         // ---------------- live play ----------------
 
+        /// <summary>Stop whatever round is animating, and leave the player idle.</summary>
+        void StopPlaying()
+        {
+            if (_playing != null) StopCoroutine(_playing);
+            _playing = null;
+            _player.Cancel();
+        }
+
         void OnSpin()
         {
             if (_recall || _player.Busy) return;
@@ -180,7 +188,7 @@ namespace RecallLab.Presentation
         {
             if (_player.Busy && !_recall) return;   // finish the live round first
             _recall = on;
-            if (_playing != null) StopCoroutine(_playing);
+            StopPlaying();
             _recallPanel.gameObject.SetActive(on);
             _spin.gameObject.SetActive(!on);
             _reels.Root.anchoredPosition = on ? new Vector2(330, 40) : new Vector2(0, 30);
@@ -194,6 +202,7 @@ namespace RecallLab.Presentation
             if (on) Select(_ledger.Entries.Count - 1);
             else
             {
+                if (_tampered) ToggleTamper();   // the tamper demo must never leak into live play
                 _player.Paused = false; _player.Speed = 1f;
                 if (_player.Round != null) _player.Seek(_player.Round.Events.Count);
                 _spin.interactable = true;
@@ -207,7 +216,7 @@ namespace RecallLab.Presentation
             if (index < 0 || index >= _ledger.Entries.Count) return;
             if (_tampered) ToggleTamper();
             _selected = index;
-            if (_playing != null) StopCoroutine(_playing);
+            StopPlaying();
             _player.Load(_ledger.Entries[index].Round);
             _player.Paused = false;
             _player.Speed = Speeds[_speedIndex];
@@ -227,7 +236,7 @@ namespace RecallLab.Presentation
         void Seek(int target, bool play)
         {
             if (_player.Round == null) return;
-            if (_playing != null) StopCoroutine(_playing);
+            StopPlaying();
             _player.Seek(target);
             _player.Paused = !play;
             _playing = StartCoroutine(_player.Play());

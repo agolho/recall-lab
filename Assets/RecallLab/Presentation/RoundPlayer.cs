@@ -50,6 +50,17 @@ namespace RecallLab.Presentation
 
         public void Step() { _steps++; }
 
+        /// <summary>
+        /// Call after stopping the coroutine running <see cref="Play"/>. Unity does not run the rest of a
+        /// stopped coroutine, so without this Busy would stay true and live play would refuse to spin.
+        /// </summary>
+        public void Cancel()
+        {
+            Busy = false;
+            Paused = false;
+            _steps = 0;
+        }
+
         /// <summary>Show events from the cursor to the end, honouring pause and single steps.</summary>
         public IEnumerator Play()
         {
