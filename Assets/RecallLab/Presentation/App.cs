@@ -26,6 +26,7 @@ namespace RecallLab.Presentation
         bool _recall;
         int _selected = -1;
         bool _tampered;
+        ulong _forcedSeed;   // scripted captures only
         int _speedIndex = 1;
         static readonly float[] Speeds = { 0.5f, 1f, 2f, 4f };
 
@@ -67,6 +68,8 @@ namespace RecallLab.Presentation
             var args = System.Environment.GetCommandLineArgs();
             int d = System.Array.IndexOf(args, "-autodemo");
             if (d >= 0 && d + 1 < args.Length) StartCoroutine(AutoDemo(args[d + 1]));
+            int w = System.Array.IndexOf(args, "-autodemowide");
+            if (w >= 0 && w + 1 < args.Length) StartCoroutine(AutoDemoWide(args[w + 1]));
         }
 
         // ---------------- scripted capture (for the README video) ----------------
@@ -118,6 +121,70 @@ namespace RecallLab.Presentation
             Application.Quit();
         }
 
+        /// <summary>
+        /// The portfolio loop: one live round with a feature, then recall replays it, steps through it,
+        /// verifies it and catches a tampered copy. Writes beats.txt with the first frame of each beat.
+        /// </summary>
+        IEnumerator AutoDemoWide(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Time.captureFramerate = 30;
+            int frame = 0;
+            bool capturing = true;
+            var beats = new System.Text.StringBuilder();
+            IEnumerator Capture()
+            {
+                while (capturing)
+                {
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"f{frame++:D5}.png"));
+                }
+            }
+            IEnumerator Secs(float s) { for (int i = 0; i < s * 30; i++) yield return null; }
+            void Beat(string name) => beats.AppendLine($"{name} {frame}");
+            StartCoroutine(Capture());
+
+            // A Hold & Spin round that pays well but stays short enough for a loop.
+            long bet = Bets[_betIndex];
+            ulong pick = 0;
+            for (ulong s = 1000; s < 2000000 && pick == 0; s++)
+            {
+                var r = SlotEngine.Play(s, bet, _balance);
+                bool hold = false;
+                foreach (var e in r.Events) hold |= e.Kind == EvKind.HoldStart;
+                if (hold && r.Win >= 25 * bet && r.Events.Count <= 16) pick = s;
+            }
+
+            yield return Secs(1.5f);           // layout settles; trimmed from the video
+            Beat("play");
+            _forcedSeed = pick;
+            OnSpin();
+            while (_player.Busy) yield return null;
+            yield return Secs(1.6f);
+
+            Beat("replay");
+            SetRecall(true);                   // selects the round just played and replays it
+            yield return Secs(2.2f);
+            TogglePause(); yield return Secs(0.8f);
+            for (int i = 0; i < 3; i++) { StepForward(); yield return Secs(1.1f); }
+            CycleSpeed();                      // 2x for the rest of the replay
+            TogglePause();
+            while (_player.Busy) yield return null;
+            yield return Secs(1f);
+
+            Beat("verify");
+            Verify(); yield return Secs(3.2f);
+
+            Beat("tamper");
+            ToggleTamper(); yield return Secs(1.8f);
+            Verify(); yield return Secs(3.6f);
+            Beat("end");
+            capturing = false;
+            yield return null;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "beats.txt"), beats.ToString());
+            Application.Quit();
+        }
+
         // ---------------- live play ----------------
 
         /// <summary>Stop whatever round is animating, and leave the player idle.</summary>
@@ -133,7 +200,8 @@ namespace RecallLab.Presentation
             if (_recall || _player.Busy) return;
             long bet = Bets[_betIndex];
             if (_balance < bet) { _balance = StartBalance; Banner("BALANCE RESET", 1.2f); RefreshHud(); return; }
-            ulong seed = (ulong)System.DateTime.UtcNow.Ticks * 0x9E3779B97F4A7C15UL ^ (ulong)_ledger.Entries.Count;
+            ulong seed = _forcedSeed != 0 ? _forcedSeed : (ulong)System.DateTime.UtcNow.Ticks * 0x9E3779B97F4A7C15UL ^ (ulong)_ledger.Entries.Count;
+            _forcedSeed = 0;
             var round = SlotEngine.Play(seed, bet, _balance);
             _ledger.Append(round);
             _balance = round.BalanceAfter;
@@ -272,8 +340,8 @@ namespace RecallLab.Presentation
             if (_selected < 0) return;
             var v = _ledger.Verify(_selected);
             _verifyText.text = v.Ok
-                ? "VERIFIED: the engine replayed this round from its seed and matched every event; the hash chain is intact."
-                : $"FAILED: replay {(v.ReplayMatches ? "matches" : "does NOT match the stored record")}, hash chain {(v.ChainIntact ? "intact" : "BROKEN")}.";
+                ? "VERIFIED  -  replayed from its seed, every event matches.\nHash chain intact."
+                : $"FAILED  -  replay {(v.ReplayMatches ? "matches" : "does NOT match the record")}.\nHash chain {(v.ChainIntact ? "intact" : "BROKEN")}.";
             _verifyText.color = v.Ok ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.45f, 0.45f);
         }
 
@@ -285,7 +353,7 @@ namespace RecallLab.Presentation
             end.D += _tampered ? -1000 : 1000;
             _tampered = !_tampered;
             _tamperButton.SetLabel(_tampered ? "UNDO TAMPER" : "TAMPER (DEMO)");
-            _verifyText.text = _tampered ? "The stored win was edited by +1000. Press Verify." : "";
+            _verifyText.text = _tampered ? "Stored win edited by +1000.\nPress Verify." : "";
             _verifyText.color = Ui.Gold;
             RefreshRecall();
         }
@@ -362,12 +430,12 @@ namespace RecallLab.Presentation
                 $"Bet         {round.Bet}      RNG draws  {round.RngDraws}\n" +
                 $"Balance     {round.BalanceBefore:N0}  ->  {round.BalanceAfter:N0}\n" +
                 $"Win         {round.Win:N0}\n" +
-                $"Hash        {entry.Hash.Substring(0, 24)}...\n" +
-                $"Prev hash   {entry.PrevHash.Substring(0, 24)}...";
+                $"Hash        {entry.Hash.Substring(0, 20)}...\n" +
+                $"Prev hash   {entry.PrevHash.Substring(0, 20)}...";
 
             // Event list: a window around the cursor.
             int cur = _player.Cursor - 1;
-            int first = Mathf.Clamp(cur - 3, 0, Mathf.Max(0, round.Events.Count - _eventLines.Count));
+            int first = Mathf.Clamp(cur - 2, 0, Mathf.Max(0, round.Events.Count - _eventLines.Count));
             for (int k = 0; k < _eventLines.Count; k++)
             {
                 int i = first + k;
@@ -464,31 +532,32 @@ namespace RecallLab.Presentation
             var p = _recallPanel;
 
             Header(p, "ROUND HISTORY", -14);
-            for (int k = 0; k < 5; k++)
+            // Sized to stay readable when the game is shown small (the portfolio embeds it at ~1100 px wide).
+            for (int k = 0; k < 4; k++)
             {
                 int slot = k;
-                var b = Ui.Button("Round" + k, p, "", () => Select(_ledger.Entries.Count - 1 - slot), new Color(1, 1, 1, 0.07f), Color.white, 20);
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -90 - k * 38), new Vector2(-20, -56 - k * 38));
+                var b = Ui.Button("Round" + k, p, "", () => Select(_ledger.Entries.Count - 1 - slot), new Color(1, 1, 1, 0.07f), Color.white, 25);
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -100 - k * 44), new Vector2(-20, -60 - k * 44));
                 b.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
                 b.GetComponentInChildren<Text>().rectTransform.offsetMin = new Vector2(14, 0);
                 _historyButtons.Add(b);
             }
 
-            Header(p, "ROUND DATA", -256);
-            _info = Ui.Text("Info", p, "", 20, new Color(0.9f, 0.9f, 0.95f), TextAnchor.UpperLeft);
-            _info.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -456), new Vector2(-20, -296));
+            Header(p, "ROUND DATA", -240);
+            _info = Ui.Text("Info", p, "", 23, new Color(0.9f, 0.9f, 0.95f), TextAnchor.UpperLeft);
+            _info.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -474), new Vector2(-20, -284));
             _info.lineSpacing = 1.0f;
 
-            Header(p, "EVENTS  (click one to jump there)", -474);
-            for (int k = 0; k < 6; k++)
+            Header(p, "EVENTS  (click one to jump there)", -476);
+            for (int k = 0; k < 5; k++)
             {
                 var row = Ui.Image("Event" + k, p, new Color(1, 1, 1, 0.02f));
                 row.raycastTarget = true;
-                row.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -544 - k * 28), new Vector2(-20, -518 - k * 28));
+                row.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -556 - k * 34), new Vector2(-20, -522 - k * 34));
                 var line = row.gameObject.AddComponent<EventLine>();
                 var btn = row.gameObject.AddComponent<Button>();
                 btn.onClick.AddListener(() => Seek(line.Index + 1, play: false));
-                var t = Ui.Text("Text", row.transform, "", 19, Ui.Muted, TextAnchor.MiddleLeft);
+                var t = Ui.Text("Text", row.transform, "", 24, Ui.Muted, TextAnchor.MiddleLeft);
                 t.rectTransform.Fill();
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
                 _eventLines.Add(t);
@@ -499,23 +568,23 @@ namespace RecallLab.Presentation
             System.Action[] actions = { Restart, StepBack, TogglePause, StepForward, CycleSpeed };
             for (int k = 0; k < labels.Length; k++)
             {
-                var b = Ui.Button(labels[k], p, labels[k], actions[k], new Color(1, 1, 1, 0.12f), Color.white, 20);
+                var b = Ui.Button(labels[k], p, labels[k], actions[k], new Color(1, 1, 1, 0.12f), Color.white, 23);
                 float x0 = 20 + k * 140;
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(x0, 120), new Vector2(x0 + 130, 166));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(x0, 124), new Vector2(x0 + 130, 172));
                 if (k == 2) _playPause = b;
                 if (k == 4) _speedButton = b;
             }
-            var verify = Ui.Button("Verify", p, "VERIFY", Verify, new Color(0.2f, 0.6f, 0.35f), Color.white, 22);
-            verify.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(20, 66), new Vector2(340, 112));
-            _tamperButton = Ui.Button("Tamper", p, "TAMPER (DEMO)", ToggleTamper, new Color(0.6f, 0.2f, 0.25f), Color.white, 22);
-            _tamperButton.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(360, 66), new Vector2(716, 112));
-            _verifyText = Ui.Text("VerifyResult", p, "", 18, Ui.Gold, TextAnchor.UpperLeft);
-            _verifyText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(22, 8), new Vector2(-20, 60));
+            var verify = Ui.Button("Verify", p, "VERIFY", Verify, new Color(0.2f, 0.6f, 0.35f), Color.white, 27);
+            verify.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(20, 66), new Vector2(340, 116));
+            _tamperButton = Ui.Button("Tamper", p, "TAMPER (DEMO)", ToggleTamper, new Color(0.6f, 0.2f, 0.25f), Color.white, 27);
+            _tamperButton.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(360, 66), new Vector2(716, 116));
+            _verifyText = Ui.Text("VerifyResult", p, "", 23, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _verifyText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(22, 4), new Vector2(-20, 62));
         }
 
         static void Header(RectTransform p, string text, float y)
         {
-            var t = Ui.Text(text, p, text, 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var t = Ui.Text(text, p, text, 26, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, y - 40), new Vector2(-20, y));
         }
     }
