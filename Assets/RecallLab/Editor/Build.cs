@@ -50,6 +50,8 @@ public static class Build
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
         PlayerSettings.WebGL.nameFilesAsHashes = false;
+        PlayerSettings.WebGL.template = "PROJECT:RecallLab";   // full-window page, 16:9 letterbox, loading bar
+        PlayerSettings.WebGL.dataCaching = true;
         var r = BuildPipeline.BuildPlayer(new[] { Scene }, Arg("-buildOut", "Builds/Web"), BuildTarget.WebGL, BuildOptions.None);
         Debug.Log($"[Build] WebGL {r.summary.result} errors={r.summary.totalErrors} size={r.summary.totalSize / (1024 * 1024)}MB");
         if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
